@@ -1,0 +1,74 @@
+name: Release
+
+# Run by hand on main: releases the version VentiPay::VERSION says, as a tag and a GitHub release.
+# Packagist publishes every tag of the repository, so the tag is made here, once the checks have
+# passed on every version of PHP, and always with the name of the version the code carries.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # A run on another branch stops here, before anything else starts.
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Only main is released
+        run: test "$GITHUB_REF" = "refs/heads/main"
+
+  test:
+    needs: main
+    uses: ./.github/workflows/ci.yml
+
+  # Nothing of the repository runs in this job: it is the one that can write to it.
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One release at a time: two at once would both find the tag free.
+    concurrency: release
+    permissions:
+      # To create the tag and the release.
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # Only the file that says the version, and without the token left in the settings of git.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: src/VentiPay.php
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: The version is not released yet
+        id: version
+        run: |
+          version="$(sed -n "s/^    public const VERSION = '\(.*\)';$/\1/p" src/VentiPay.php)"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "src/VentiPay.php does not say which version this is" >&2
+            exit 1
+          fi
+          tag="v$version"
+          # The tags that start with this name, of which only the one with the whole name counts.
+          # A question that gets no answer stops the step: the tag is never taken for free.
+          found="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq "[.[] | select(.ref == \"refs/tags/$tag\")] | length")"
+          if [ "$found" != "0" ]; then
+            if gh release view "$tag" > /dev/null 2>&1; then
+              echo "$tag is already released: change VentiPay::VERSION first" >&2
+            else
+              echo "The tag $tag exists without a release. Packagist has published it: give it its release (gh release create $tag --verify-tag --generate-notes) or change VentiPay::VERSION" >&2
+            fi
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          # A version with a suffix (1.0.0-beta.1) is not the one to install by default.
+          case "$version" in
+            *-*) echo "kind=--prerelease" >> "$GITHUB_OUTPUT" ;;
+            *) echo "kind=--latest" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes "$KIND"
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          KIND: ${{ steps.version.outputs.kind }}

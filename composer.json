@@ -1,0 +1,60 @@
+{
+    "name": "ventipay/ventipay-php",
+    "description": "Librería oficial de Venti para PHP",
+    "license": "MIT",
+    "type": "library",
+    "keywords": [
+        "venti",
+        "ventipay",
+        "payments",
+        "pagos",
+        "api",
+        "sdk"
+    ],
+    "homepage": "https://ventipay.com/",
+    "authors": [
+        {
+            "name": "Venti",
+            "email": "help@ventipay.com",
+            "homepage": "https://ventipay.com/"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/ventipay/ventipay-php/issues",
+        "source": "https://github.com/ventipay/ventipay-php",
+        "docs": "https://docs.ventipay.com/"
+    },
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^10.5 || ^11.5 || ^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "VentiPay\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "VentiPay\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "generate": "@php scripts/generate.php",
+        "names": "@php scripts/node-names.php",
+        "format": "@php vendor/bin/php-cs-fixer fix",
+        "lint": "@php vendor/bin/php-cs-fixer check --diff",
+        "analyse": [
+            "@php vendor/bin/phpstan analyse --memory-limit=1G",
+            "@php vendor/bin/phpstan analyse --memory-limit=1G -c scripts/phpstan.neon.dist"
+        ],
+        "test": "@php vendor/bin/phpunit"
+    }
+}

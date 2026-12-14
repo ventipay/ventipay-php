@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # The release runs the same checks before it tags a version.
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run of the one before. The name of the workflow
+# that started the run is part of the group, so a release and a push do not cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: "8.4"
+          coverage: none
+      - run: composer validate --strict
+      - run: composer update --no-interaction --no-progress
+      - run: composer lint
+      - run: composer analyse
+      # Fails too when the generated code is not what the generator writes from openapi/venti.json,
+      # and when a test did not run: here every one of them can.
+      - run: composer test -- --fail-on-skipped
+
+  # The tests on every other version of PHP the package says it supports, from the oldest.
+  supported:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ["8.1", "8.2", "8.3", "8.5", "8.6"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+      - run: composer update --no-interaction --no-progress
+      # PHP 8.1 cannot keep an argument out of a trace: the tests of that are the only ones a version may skip.
+      - run: composer test -- ${{ matrix.php-version != '8.1' && '--fail-on-skipped' || '' }}

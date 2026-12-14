@@ -1,0 +1,19 @@
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+    excludePaths:
+        - tests/fixtures
+    # The tests of the generated code ask the generator what it would write.
+    scanFiles:
+        - scripts/generate.php
+    # The oldest PHP the library supports: nothing newer may be used.
+    phpVersion:
+        min: 80100
+        max: 80699
+    # What a caller passes is checked when it arrives, whatever its doc comment promises.
+    treatPhpDocTypesAsCertain: false
+    # The client's constructor hands its resources to the generated trait to create.
+    additionalConstructors:
+        - VentiPay\VentiPay::createResources

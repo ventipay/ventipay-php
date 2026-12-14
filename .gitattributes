@@ -1,0 +1,12 @@
+* text=auto eol=lf
+
+# What `composer require` downloads is the library: its code, its license and its README.
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/openapi export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml.dist export-ignore
+/scripts export-ignore
+/tests export-ignore

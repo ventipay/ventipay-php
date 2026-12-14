@@ -1,0 +1,9 @@
+# The scripts read the API's document, which is JSON without types of its own:
+# they are checked below the library's level, where a value read from it may be anything.
+parameters:
+    level: 8
+    paths:
+        - .
+    phpVersion:
+        min: 80100
+        max: 80699

@@ -1,0 +1,13 @@
+/vendor/
+/composer.lock
+.phpunit.cache/
+.php-cs-fixer.cache
+# What a developer puts over the settings of the repository, on their own machine.
+/phpunit.xml
+phpstan.neon
+/.php-cs-fixer.php
+.DS_Store
+.env
+.env.*
+.idea/
+.vscode/
